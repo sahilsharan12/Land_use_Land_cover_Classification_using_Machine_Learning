@@ -1,3 +1,4 @@
+// Requires Code Editor imports for Pune AOI and training/validation collections, including V_ScrubLand.
 // Step 1: Define Pune district and filter Sentinel-2 image
 
 Map.addLayer(pune, {}, 'Pune');
@@ -220,7 +221,7 @@ var validation_points = V_waterbodies
     .merge(V_Forest)
     .merge(V_Builtup)
     .merge(V_BarrenLand)
-    .merge(ScrubLand)
+    .merge(V_ScrubLand)
     .merge(V_FallowLand)
     .merge(V_Cropland);
 
@@ -251,7 +252,7 @@ models.forEach(function(model) {
   // Add LULC map to the interface
   Map.addLayer(
     LULC.clip(pune),
-    { min: 0, max: 7, palette: ['73DFFF', '22A800', 'CA0000', 'D2B48C', '808000', 'E6E600', 'FFFFBE'] },
+    { min: 0, max: 6, palette: ['73DFFF', '22A800', 'CA0000', 'D2B48C', '808000', 'E6E600', 'FFFFBE'] },
     model.name + ' LULC'
   );
 
@@ -270,7 +271,7 @@ models.forEach(function(model) {
   var validation = LULC.sampleRegions({
     collection: validation_points,
     properties: ['CLASS'],
-    scale: 20
+    scale: 30
   });
 
   // Compute error matrix and accuracies
@@ -345,39 +346,3 @@ Export.table.toDrive({
 //   folder: 'GEE_exports'
 // });
 
-// Define the palette for LULC visualization
-var palette = ['73DFFF', '22A800', 'CA0000', 'D2B48C', '808000', 'E6E600', 'FFFFBE'];
-
-// Step 6: Train, classify, and visualize LULC for each model
-var accuracyMetricsAndLULC = models.map(function(model) {
-  // Train the classifier
-  var classifier = model.classifier.train({
-    features: training_data,
-    classProperty: 'CLASS',
-    inputProperties: TrainBands
-  });
-
-  // Classify the image
-  var LULC = filter_Sentinel_2.classify(classifier);
-  // Add LULC map to the interface
-  Map.addLayer(LULC, {min: 0, max: 10, palette: palette}, model.name + ' LULC');
-
-  // Return LULC visualization feature
-  return ee.Feature(null, {
-    Model: model.name,
-    LULC: LULC
-  });
-});
-
-// Convert metrics and LULC results to a FeatureCollection
-var lulcMetricsFeatureCollection = ee.FeatureCollection(accuracyMetricsAndLULC);
-
-// Export aggregated LULC visualization as a CSV (if needed, though you may want to skip exporting LULC directly)
-// Export.table.toDrive({
-//   collection: lulcMetricsFeatureCollection,
-//   description: 'Model_LULC_Metrics',
-//   fileFormat: 'CSV',
-//   folder: 'GEE_exports'
-// });
-
-print('LULC Metrics for Each Model:', lulcMetricsFeatureCollection);
