@@ -1,5 +1,7 @@
 # Spatial features, validation and inference
 
+For the original dissertation's ten-model results, see [historical methodology and evaluation](thesis-results.md). This document describes the newer 5 km spatial validation baseline, not the experiment underlying those thesis-reported scores.
+
 The Earth Engine script and [Python baseline](../geoai_baseline.py) are separate entry points. The Python run consumes files already on disk. Confirm imagery dates, label provenance and the band map before connecting an export to this workflow.
 
 ```mermaid

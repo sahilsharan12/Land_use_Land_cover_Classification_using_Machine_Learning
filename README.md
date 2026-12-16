@@ -1,36 +1,70 @@
-# Land cover mapping in Pune district
+# GeoAI: Land Use and Land Cover Classification — Pune, India
 
-Classify seven land cover classes from satellite, nighttime light and terrain features. The [Python baseline](geoai_baseline.py) evaluates a random forest on held-out geographic blocks and writes a classified GeoTIFF.
+Master's dissertation project applying classical machine learning to multisource Earth observation imagery. The original research compared ten classifiers across seven land-cover classes; this repository also contains a newer spatially grouped Random Forest baseline for more robust evaluation.
 
-**Evaluation status** — Spatial metrics are pending. The original notebooks used random splits and have a coordinate indexing issue. Their saved outputs cannot establish performance on unseen areas.
+**Sahil Sharan · MSc Geoinformatics (2023–2025) · Bharati Vidyapeeth Institute of Environment Education and Research, Pune**  
+Dissertation: *LULC Mapping Using Various Machine Learning Algorithms* (2024–2025), supervised by Dr. Lakshmi Kantakumar N.
 
-[Architecture and validation](docs/architecture.md) · [Run the baseline](#spatially-aware-python-baseline) · [Earth Engine](#google-earth-engine)
+[Thesis results and methodology](docs/thesis-results.md) · [Architecture and spatial validation](docs/architecture.md) · [Run the baseline](#spatially-aware-python-baseline)
+
+## Study area and research objective
+
+The study covers Pune district, Maharashtra, India. It compares supervised classifiers to assess which approaches best distinguish urban development, vegetation, agricultural land and other land cover from satellite-derived features.
+
+![Pune land-cover maps from the original dissertation, CatBoost and XGBoost](docs/assets/catboost-xgboost-maps.jpg)
+
+*Historical dissertation outputs, Figure 13 (printed p. 40). These are not maps produced by a new spatial-validation run.*
+
+Seven thesis classes: **Waterbodies, Forest, Built-up, Barren Land, Shrubland, Fallow Land and Cropland.**
+
+## Dissertation results
+
+| Model | Reported overall accuracy |
+| --- | ---: |
+| CatBoost | 96.20% |
+| XGBoost | 96.02% |
+| Random Forest | 95.58% |
+| Gradient Tree Boost | 95.58% |
+| LightGBM | 95.14% |
+| Decision Tree | 93.81% |
+| SVM | 91.28% |
+| SMILE KNN | 90.74% |
+| SMILE CART | 89.82% |
+| Logistic Regression | 69.75% |
+
+Source: dissertation Table 4, printed p. 45 (PDF p. 54). The results are historical reported estimates, not newly reproduced or spatially independent performance. Python experiments used a 70/30 random split; the original GEE annexure also includes training features in its validation collection. An inverse-affine row/column indexing issue in the historical notebooks further limits interpretation. The thesis narrative/figure has small rounding/transcription discrepancies; the table above uses Table 4 consistently. See [class-level metrics and methodological notes](docs/thesis-results.md).
+
+**New spatial baseline:** 5 km grouped holdout and a 200-tree Random Forest are implemented, but their accuracy is not yet measured here.
+
+## Data and feature engineering
+
+| Source | Features and resolution |
+| --- | --- |
+| Sentinel-2 | B2, B3, B4, B5, B8, B11; native 10 m and 20 m bands |
+| Temporal spectral indices | Min/max NDVI and MNDWI; the GEE workflow also computes NDBI |
+| VIIRS DNB | Mean nighttime radiance (approximately 500 m as reported in dissertation) |
+| SRTM DEM | Elevation and derived slope (30 m as reported in dissertation) |
+
+The dissertation's dataset chapter describes January 2024–January 2025; its Annexure 12.2 and the current GEE code use January–September 2024 for the VIIRS composite, and the current Sentinel-2 code also uses that shorter interval. Verify export provenance before reproducing historical results. The Python baseline uses 13 features (six bands, four temporal indices, nighttime radiance, elevation and slope). The GEE classifier uses a distinct 16-feature list and nominal 30 m sampling/export scale. Grid alignment does not increase native sensor resolution.
 
 ## GeoAI workflow
 
 ```mermaid
 flowchart TD
- A[Sentinel-2 time series] --> B[Cloud masking and spectral indices]
- C[VIIRS nighttime lights and SRTM terrain] --> D[Geospatial feature stack]
+ A[Sentinel-2 imagery] --> B[Cloud masking and temporal indices]
+ C[VIIRS nighttime lights and SRTM terrain] --> D[Feature stack]
  B --> D
- E[Reference polygons and points] --> F[CRS-aware feature sampling]
+ E[Seven-class reference samples] --> F[CRS-aware sampling]
  D --> F
- F --> G[Spatial block holdout]
- G --> H[Random forest classification]
- H --> I[Confusion matrix and class accuracy]
- H --> J[Windowed inference and GeoTIFF]
+ F --> G[Historical experiments]
+ F --> H[New 5 km spatial block holdout]
+ G --> I[Dissertation model comparison]
+ H --> J[200-tree Random Forest]
+ J --> K[Confusion matrix and class metrics]
+ J --> L[Windowed LZW GeoTIFF inference]
 ```
 
-## Earth observation inputs
-
-| Source | Features |
-| --- | --- |
-| Sentinel-2 | B2, B3, B4, B5, B8, B11 |
-| Temporal indices | Minimum and maximum NDVI and MNDWI; GEE also computes NDBI |
-| VIIRS | Mean nighttime radiance |
-| SRTM | Elevation and slope |
-
-The GEE script targets January–September 2024 and uses a nominal 30 m export scale. Resampling does not improve native sensor resolution. The bundled GeoJSON contains 1,559 point/polygon features with seven numeric class IDs (0–6). Historical notebook labels are Waterbodies, Forest, Built-up, Barren Land, Shrubland, Fallow Land and Cropland; confirm these against original reference-label provenance before interpreting maps.
+The diagram summarizes the research and follow-up pipeline, not a single unified execution path. See [architecture](docs/architecture.md) for the actual spatial baseline.
 
 ## Spatially aware Python baseline
 
@@ -54,16 +88,16 @@ Outputs: `outputs/metrics.json` (overall accuracy, macro F1, kappa, confusion ma
 
 The default holdout selects 30% of **blocks**, so the fraction of samples can differ. One representative point per geometry determines its block. Adjacent blocks can still share spatial structure. Review class coverage and mapped errors before using the result elsewhere.
 
-## Historical experiments
 
-The eight original notebooks cover tree ensembles, SVM, decision trees and logistic regression. Keep their random holdout results separate from spatial evaluation. Check inverse-affine row and column ordering before reusing any sampling code.
+## Historical experiments and Google Earth Engine
 
-## Google Earth Engine
-
-The [GEE workflow](LULC%20Classification%20Using%20Machine%20Learning%20in%20Google%20Earth%20Engine/GEE.js) builds spectral and temporal features, trains multiple classifiers and exports land cover maps and accuracy measures. It requires the original Code Editor imports (AOI, visualization parameters, training and independent validation collections, including V_ScrubLand). The duplicate inference on an incomplete feature stack has been removed and training/validation sampling scales made consistent.
+Eight original Python notebooks are preserved for research provenance (Random Forest, Decision Tree, Gradient Boosting, SVM, Logistic Regression, LightGBM, XGBoost and CatBoost). The [GEE workflow](LULC%20Classification%20Using%20Machine%20Learning%20in%20Google%20Earth%20Engine/GEE.js) builds spectral and temporal features, runs multiple classifiers and exports maps/accuracy measures. It requires original Code Editor imports (AOI, visualization parameters, reference training and validation collections, including V_ScrubLand). The revised script separates the validation collection and uses consistent training/validation sampling scales; it has not been rerun with the original assets.
 
 ## Reproducibility and limitations
 
-The new Python baseline and revised GEE script have not yet been executed against the original rasters or Earth Engine assets. Verify band order, imagery provenance, class semantics, masks and reference sample quality before reporting results. Historical notebooks retain local paths and are not the recommended execution entry point. This is classical spatial ML, not a deep-learning or foundation-model implementation.
+- The dissertation results are preserved as historical research evidence; do not use them as claims of geographic generalization.
+- The bundled GeoJSON contains 1,559 point/polygon features with seven numeric class IDs (0–6); verify label provenance and band order before interpreting new maps.
+- The 5 km spatial split reduces within-block leakage but does not guarantee independence between adjacent blocks. External validation and buffered/grouped repeated splits are recommended.
+- The newer baseline and revised GEE code have not yet been validated against the original assets. No model behavior is changed by this documentation update.
 
 [Sahil Sharan](https://github.com/sahilsharan12) · [LinkedIn](https://linkedin.com/in/sahil-sharan7101) · [Email](mailto:sahilsharan7101@gmail.com)

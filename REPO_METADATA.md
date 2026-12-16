@@ -1,8 +1,8 @@
 # Repository metadata
 
-Map Pune land cover with Sentinel-2, terrain, nighttime lights and a spatially split random forest
+Pune LULC thesis: ten ML classifiers, Sentinel-2, VIIRS, SRTM and a spatial validation baseline
 
-- **Domain** Geospatial machine learning
-- **Relevant roles** GeoAI developer, geospatial data scientist
+- **Domain** GeoAI and geospatial machine learning
+- **Relevant roles** GeoAI developer, geospatial data scientist, AI/ML engineer
 - **Portfolio priority** 3 · Research project
-- **Suggested topics** `geoai`, `remote-sensing`, `land-cover`, `sentinel-2`, `rasterio`, `geopandas`, `random-forest`, `google-earth-engine`, `spatial-analysis`
+- **Suggested topics** `geoai`, `machine-learning`, `remote-sensing`, `land-cover`, `sentinel-2`, `google-earth-engine`, `rasterio`, `catboost`, `xgboost`, `spatial-analysis`
