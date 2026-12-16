@@ -1,0 +1,12 @@
+# Local Python environment and generated maps
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.env
+.env.*
+!.env.example
+/outputs/
+.vscode/
+.idea/
