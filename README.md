@@ -1,6 +1,10 @@
-# GeoAI — Satellite-based Land Use and Land Cover Mapping
+# Land cover mapping in Pune district
 
-Earth observation and spatial machine learning research for Pune district, India. The project integrates multispectral Sentinel-2 observations, temporal spectral indices, nighttime illumination and terrain to classify land cover and generate GIS-ready raster maps.
+Classify seven land cover classes from satellite, nighttime light and terrain features. The [Python baseline](geoai_baseline.py) evaluates a random forest on held-out geographic blocks and writes a classified GeoTIFF.
+
+**Evaluation status** — Spatial metrics are pending. The original notebooks used random splits and have a coordinate indexing issue. Their saved outputs cannot establish performance on unseen areas.
+
+[Architecture and validation](docs/architecture.md) · [Run the baseline](#spatially-aware-python-baseline) · [Earth Engine](#google-earth-engine)
 
 ## GeoAI workflow
 
@@ -46,9 +50,13 @@ python geoai_baseline.py --bands 2 3 4 5 8 11
 
 Outputs: `outputs/metrics.json` (overall accuracy, macro F1, kappa, confusion matrix, user/producer accuracy and split metadata) and `outputs/lulc.tif` (LZW-compressed classified raster). The split fails explicitly if either partition lacks a class. Spatial blocks reduce leakage but do not guarantee geographic independence at block boundaries; buffer-based evaluation and external reference data remain future work.
 
+## Reading the split
+
+The default holdout selects 30% of **blocks**, so the fraction of samples can differ. One representative point per geometry determines its block. Adjacent blocks can still share spatial structure. Review class coverage and mapped errors before using the result elsewhere.
+
 ## Historical experiments
 
-Eight original Python notebooks are retained for research provenance: Random Forest, SVM, Decision Tree, Gradient Boosting, Logistic Regression, LightGBM, XGBoost and CatBoost. Saved notebook outputs include CatBoost 96.25%, XGBoost 96.03%, and Random Forest 95.58% on a random holdout of 453 samples. These are **historical, unverified estimates**, not spatially independent benchmark results: the notebooks contain an inverse-affine row/column indexing error and use random rather than geographic splits. Do not compare these scores to the new baseline until it is executed.
+The eight original notebooks cover tree ensembles, SVM, decision trees and logistic regression. Keep their random holdout results separate from spatial evaluation. Check inverse-affine row and column ordering before reusing any sampling code.
 
 ## Google Earth Engine
 
@@ -57,3 +65,5 @@ The [GEE workflow](LULC%20Classification%20Using%20Machine%20Learning%20in%20Goo
 ## Reproducibility and limitations
 
 The new Python baseline and revised GEE script have not yet been executed against the original rasters or Earth Engine assets. Verify band order, imagery provenance, class semantics, masks and reference sample quality before reporting results. Historical notebooks retain local paths and are not the recommended execution entry point. This is classical spatial ML, not a deep-learning or foundation-model implementation.
+
+[Sahil Sharan](https://github.com/sahilsharan12) · [LinkedIn](https://linkedin.com/in/sahil-sharan7101) · [Email](mailto:sahilsharan7101@gmail.com)
